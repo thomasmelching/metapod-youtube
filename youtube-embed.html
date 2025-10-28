@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Metapod YouTube Player</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: #000;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        #youtube-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+        
+        iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+        
+        .error {
+            color: white;
+            font-family: system-ui, -apple-system, sans-serif;
+            text-align: center;
+            padding: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div id="youtube-container">
+        <div class="error" id="error-message" style="display: none;">
+            Invalid video ID or missing parameters
+        </div>
+    </div>
+
+    <script>
+        // Get video ID from URL parameters
+        const urlParams = new URLSearchParams(window.location.search);
+        const videoId = urlParams.get('v');
+        const autoplay = urlParams.get('autoplay') || '1';
+        
+        if (videoId) {
+            // Create the iframe with proper parameters for YouTube's new requirements
+            const container = document.getElementById('youtube-container');
+            const iframe = document.createElement('iframe');
+            
+            // CRITICAL: Use the exact origin where this file will be hosted
+            // This will be: https://thomasmelching.github.io
+            const GITHUB_USERNAME = 'thomasmelching';
+            const origin = `https://${GITHUB_USERNAME}.github.io`;
+            
+            // Build the embed URL with all required parameters
+            const embedUrl = `https://www.youtube.com/embed/${videoId}?` + 
+                `enablejsapi=1` +
+                `&origin=${origin}` +
+                `&autoplay=${autoplay}` +
+                `&rel=0` +
+                `&modestbranding=1` +
+                `&iv_load_policy=3`;
+            
+            iframe.src = embedUrl;
+            iframe.title = "YouTube video player";
+            iframe.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+            iframe.allowFullscreen = true;
+            
+            // CRITICAL: Set the referrer policy to satisfy YouTube's requirements
+            iframe.referrerPolicy = "strict-origin-when-cross-origin";
+            
+            container.innerHTML = '';
+            container.appendChild(iframe);
+            
+            // Optional: Send message to parent window when video loads
+            iframe.onload = function() {
+                if (window.parent !== window) {
+                    window.parent.postMessage({type: 'youtube-loaded', videoId: videoId}, '*');
+                }
+            };
+        } else {
+            document.getElementById('error-message').style.display = 'block';
+        }
+    </script>
+</body>
+</html>
